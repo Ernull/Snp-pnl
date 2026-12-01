@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بندرفلیت تاکسی | BandarFleet Taxi</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-2: #18212d;
+      --surface-3: #1f2a38;
+      --border: #263344;
+      --text: #eef3f8;
+      --muted: #8b9bb0;
+      --green: #00d170;
+      --green-dark: #00a859;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    button, input, textarea { font-family: inherit; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--green), #00914d);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #062112;
+      box-shadow: 0 6px 18px rgba(0, 209, 112, 0.25);
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    .brand small { display: block; font-size: 12px; color: var(--muted); }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stat-pill b { color: var(--text); margin-right: 4px; }
+
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--surface-3); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--green);
+      color: #041d10;
+      border-color: var(--green);
+    }
+    .btn-primary:hover { background: var(--green-dark); color: #fff; }
+    .btn-blue {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+    .btn-blue:hover { background: rgba(59, 130, 246, 0.28); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* Main Layout */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 0;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { max-height: 320px; border-left: none; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: calc(100vh - 70px);
+    }
+    .sidebar-head {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--green); }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ftab {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .ftab.active {
+      background: rgba(0, 209, 112, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .account-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .acc-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+    .acc-item:hover { border-color: #3c506b; }
+    .acc-item.active {
+      border-color: var(--green);
+      background: linear-gradient(135deg, rgba(0, 209, 112, 0.12), var(--surface-2));
+    }
+    .acc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .acc-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      gap: 8px;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-ready { background: rgba(0, 209, 112, 0.15); color: var(--green); }
+    .b-loaded { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+    .b-confirmed { background: rgba(16, 185, 129, 0.28); color: #6ee7b7; }
+    .b-error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
+    /* Workspace */
+    .workspace {
+      padding: 20px;
+      overflow-y: auto;
+      height: calc(100vh - 70px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      padding: 36px 24px;
+      border-radius: 18px;
+    }
+    .empty-state h2 { font-size: 18px; margin-bottom: 8px; }
+    .empty-state p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 18px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .acc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .acc-meta h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .acc-meta p { font-size: 12px; color: var(--muted); margin-top: 4px; direction: ltr; text-align: right; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Map Card */
+    .map-box {
+      position: relative;
+      background: #0d141d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 280px;
+    }
+    .map-box svg { width: 100%; height: 100%; display: block; }
+    .map-legend {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(11, 15, 20, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      display: flex;
+      gap: 12px;
+    }
+    .route-points {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pt-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .pt-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .dot-origin { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); display: inline-block; }
+    .dot-dest { width: 9px; height: 9px; border-radius: 50%; background: var(--green); display: inline-block; }
+    .pt-name { font-size: 13px; font-weight: 700; }
+    .pt-coords { font-size: 11px; color: var(--muted); margin-top: 3px; direction: ltr; text-align: right; }
+
+    /* Pricing & Voucher */
+    .service-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .service-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+    }
+    .service-card.selected {
+      border-color: var(--green);
+      background: rgba(0, 209, 112, 0.08);
+    }
+    .price-summary {
+      margin-top: 14px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .price-row { display: flex; justify-content: space-between; align-items: center; }
+    .price-row.total {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--green);
+    }
+    .voucher-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .vb-ok { background: rgba(0, 209, 112, 0.12); border: 1px solid rgba(0, 209, 112, 0.35); color: #86efac; }
+    .vb-warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; }
+
+    .confirm-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .confirm-btn-lg {
+      padding: 13px 26px;
+      font-size: 15px;
+      border-radius: 12px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 580px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h3 { font-size: 16px; }
+    .modal textarea {
+      width: 100%;
+      min-height: 150px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      direction: ltr;
+      text-align: left;
+      resize: vertical;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">BF</div>
+      <div>
+        <h1>بندرفلیت تاکسی <span style="color:var(--green);font-size:12px;">BandarFleet Taxi</span></h1>
+        <small>مدیریت تاکسی بندرعباس (۱ تا ۱۰۰ اکانت همزمان • فقط تاکسی)</small>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-pill">اکانت‌ها: <b id="statTotal">0</b></div>
+      <div class="stat-pill">آماده تایید: <b id="statReady" style="color:var(--green)">0</b></div>
+      <div class="stat-pill">تایید شده: <b id="statDone" style="color:#6ee7b7">0</b></div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn btn-blue" id="btnOpenModal">📋 ورود لیست لایسنس (۱-۱۰۰)</button>
+      <button class="btn btn-primary" id="btnPrepareAll" disabled>⚡ آماده‌سازی مسیر و تخفیف همه</button>
+      <button class="btn btn-danger" id="btnClearAll">پاک‌سازی</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <input class="search-input" id="searchInput" type="text" placeholder="جستجو با شماره موبایل یا لایسنس..." />
+        <div class="filter-tabs" id="filterTabs">
+          <span class="ftab active" data-filter="all">همه</span>
+          <span class="ftab" data-filter="ready">آماده تایید</span>
+          <span class="ftab" data-filter="confirmed">تایید شده</span>
+          <span class="ftab" data-filter="error">خطا</span>
+        </div>
+      </div>
+      <div class="account-list" id="accountList"></div>
+    </aside>
+
+    <section class="workspace" id="workspace">
+      <div class="empty-state" id="emptyState">
+        <h2>هنوز لایسنسی بارگذاری نشده است</h2>
+        <p>
+          لیست ۱ تا ۱۰۰ لایسنس خود را وارد کنید تا برنامه به صورت خودکار برای هر اکانت در شهر
+          <b>بندرعباس</b> مبدا و مقصد رندوم با کرایه حدود <b>۲۵۰ هزار تومان</b> انتخاب کرده و کد تخفیف
+          <b>Snapp</b> را اعمال کند. بین اکانت‌ها بدون از دست رفتن اطلاعات سوییچ کنید و تایید نهایی را دستی بزنید.
+        </p>
+        <button class="btn btn-primary" onclick="openLicenseModal()">شروع و ورود لایسنس‌ها</button>
+      </div>
+
+      <div id="detailPane" style="display:none; flex-direction:column; gap:16px;">
+        <div class="card acc-header">
+          <div class="acc-meta">
+            <h2>
+              <span id="detPhone">0917...</span>
+              <span class="badge b-ready" id="detBadge">آماده</span>
+            </h2>
+            <p id="detLicense">Snapp-XXXX-XXXX</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-blue" id="btnRePrepare">🎲 انتخاب مبدا/مقصد رندوم جدید (~۲۵۰ هزار)</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="font-size:14px;">نقشه مسیر تاکسی بندرعباس</strong>
+              <span id="detDistDur" style="font-size:12px; color:var(--muted);">مسافت: — | زمان: —</span>
+            </div>
+            <div class="map-box">
+              <svg id="bandarMap" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="map-legend">
+                <span><i class="dot-origin"></i> مبدا</span>
+                <span><i class="dot-dest"></i> مقصد</span>
+              </div>
+            </div>
+            <div class="route-points">
+              <div class="pt-box">
+                <div class="pt-label"><span class="dot-origin"></span> مبدا انتخاب‌شده</div>
+                <div class="pt-name" id="detOriginName">—</div>
+                <div class="pt-coords" id="detOriginCoords">—</div>
+              </div>
+              <div class="pt-box">
+                <div class="pt-label"><span class="dot-dest"></span> مقصد انتخاب‌شده</div>
+                <div class="pt-name" id="detDestName">—</div>
+                <div class="pt-coords" id="detDestCoords">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <strong style="font-size:14px;">سرویس تاکسی و کد تخفیف</strong>
+              <div class="service-list" id="serviceList"></div>
+              <div class="price-summary">
+                <div class="price-row">
+                  <span>کرایه پایه (هدف ~۲۵۰,۰۰۰ تومان):</span>
+                  <span id="detPriceBefore">—</span>
+                </div>
+                <div class="price-row">
+                  <span>تخفیف (<span id="detVoucherCode">Snapp</span>):</span>
+                  <span id="detDiscount" style="color:var(--green);">—</span>
+                </div>
+                <div class="price-row total">
+                  <span>مبلغ نهایی قابل پرداخت:</span>
+                  <span id="detPriceAfter">—</span>
+                </div>
+              </div>
+              <div class="voucher-banner vb-ok" id="detVoucherBanner" style="display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card confirm-bar">
+          <div>
+            <strong style="font-size:14px;">تایید نهایی درخواست تاکسی (دستی توسط کاربر)</strong>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+              سوییچ به سایر اکانت‌ها هیچ‌یک از مبدا، مقصد و کدهای تخفیف انتخاب‌شده را پاک نمی‌کند.
+            </div>
+          </div>
+          <button class="btn btn-primary confirm-btn-lg" id="btnConfirmRide">🚕 تایید نهایی و درخواست اسنپ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- License Modal -->
+  <div class="modal-backdrop" id="licenseModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>ورود لیست لایسنس‌ها (۱ تا ۱۰۰ لایسنس)</h3>
+        <button class="btn" onclick="closeLicenseModal()" style="padding:4px 10px;">✕</button>
+      </div>
+      <textarea id="licenseTextarea" placeholder="هر لایسنس در یک خط (حداکثر ۱۰۰ لایسنس):&#10;Snapp-325A6BD1-881BFA4B&#10;Snapp-918F2C10-441A9E21"></textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <label class="btn" style="cursor:pointer;">
+          📂 انتخاب فایل txt
+          <input type="file" id="licenseFileInput" accept=".txt,.csv" style="display:none;" />
+        </label>
+        <button class="btn" id="btnFillSample">نمونه ۵ لایسنس تستی</button>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>کرایه هدف (تومان)</label>
+          <input type="number" id="inpTargetToman" value="250000" step="10000" />
+        </div>
+        <div class="field">
+          <label>کد تخفیف</label>
+          <input type="text" id="inpVoucherCode" value="Snapp" />
+        </div>
+      </div>
+      <div class="switch-row">
+        <span>حالت دمو / شبیه‌سازی آفلاین (برای تست بدون توکن واقعی)</span>
+        <input type="checkbox" id="chkDemoMode" style="width:18px;height:18px;accent-color:var(--green);" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn" onclick="closeLicenseModal()">انصراف</button>
+        <button class="btn btn-primary" id="btnSubmitLicenses">بارگذاری لایسنس‌ها</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      accounts: [],
+      config: { target_toman: 250000, voucher_code: "Snapp", demo_mode: false },
+      selectedId: null,
+      filter: "all",
+      search: "",
+    };
+
+    const BANDAR_COAST = [
+      [56.20, 27.16], [56.24, 27.165], [56.27, 27.173], [56.30, 27.181],
+      [56.34, 27.186], [56.38, 27.193], [56.39, 27.15], [56.20, 27.15]
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function fmtToman(rial) {
+      if (rial === null || rial === undefined) return "—";
+      const t = Math.round(Number(rial) / 10);
+      return t.toLocaleString("fa-IR") + " تومان";
+    }
+
+    function openLicenseModal() {
+      document.getElementById("licenseModal").classList.add("open");
+    }
+    function closeLicenseModal() {
+      document.getElementById("licenseModal").classList.remove("open");
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    async function refreshState() {
+      const data = await api("/api/state");
+      state.accounts = data.accounts || [];
+      state.config = data.config || state.config;
+      if (!state.selectedId && state.accounts.length > 0) {
+        state.selectedId = state.accounts[0].id;
+      } else if (state.selectedId && !state.accounts.some(a => a.id === state.selectedId)) {
+        state.selectedId = state.accounts[0]?.id || null;
+      }
+      render();
+    }
+
+    function render() {
+      const total = state.accounts.length;
+      const ready = state.accounts.filter(a => a.status === "ready").length;
+      const done = state.accounts.filter(a => a.status === "confirmed").length;
+      document.getElementById("statTotal").textContent = total.toLocaleString("fa-IR");
+      document.getElementById("statReady").textContent = ready.toLocaleString("fa-IR");
+      document.getElementById("statDone").textContent = done.toLocaleString("fa-IR");
+      document.getElementById("btnPrepareAll").disabled = total === 0;
+
+      const listEl = document.getElementById("accountList");
+      listEl.innerHTML = "";
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.accounts.filter(a => {
+        if (state.filter !== "all" && a.status !== state.filter) return false;
+        if (q && !a.license_key.toLowerCase().includes(q) && !String(a.phone_number).includes(q)) return false;
+        return true;
+      });
+
+      filtered.forEach((acc, idx) => {
+        const div = document.createElement("div");
+        div.className = "acc-item" + (acc.id === state.selectedId ? " active" : "");
+        const badgeCls =
+          acc.status === "confirmed" ? "b-confirmed" :
+          acc.status === "ready" ? "b-ready" :
+          acc.status === "error" ? "b-error" : "b-loaded";
+        const fareTxt = acc.price_after_rial !== null ? fmtToman(acc.price_after_rial) : "در انتظار مسیر";
+        div.innerHTML = `
+          <div class="acc-top">
+            <span>#${idx + 1} • ${acc.phone_number || "نامشخص"}</span>
+            <span class="badge ${badgeCls}">${acc.status_label || acc.status}</span>
+          </div>
+          <div class="acc-sub">
+            <span style="direction:ltr;overflow:hidden;text-overflow:ellipsis;max-width:165px;">${acc.license_key}</span>
+            <strong style="color:var(--text);">${fareTxt}</strong>
+          </div>
+        `;
+        div.onclick = () => {
+          state.selectedId = acc.id;
+          render();
+        };
+        listEl.appendChild(div);
+      });
+
+      const active = state.accounts.find(a => a.id === state.selectedId);
+      const emptyEl = document.getElementById("emptyState");
+      const detailEl = document.getElementById("detailPane");
+      if (!active) {
+        emptyEl.style.display = "block";
+        detailEl.style.display = "none";
+        return;
+      }
+      emptyEl.style.display = "none";
+      detailEl.style.display = "flex";
+
+      document.getElementById("detPhone").textContent = active.phone_number || "نامشخص";
+      document.getElementById("detLicense").textContent = active.license_key;
+      const badge = document.getElementById("detBadge");
+      badge.textContent = active.status_label || active.status;
+      badge.className = "badge " + (
+        active.status === "confirmed" ? "b-confirmed" :
+        active.status === "ready" ? "b-ready" :
+        active.status === "error" ? "b-error" : "b-loaded"
+      );
+
+      document.getElementById("detDistDur").textContent =
+        active.distance_km ? `مسافت: ${active.distance_km} کیلومتر | زمان تقریبی: ${active.duration_min} دقیقه` : "مسیر هنوز انتخاب نشده";
+
+      document.getElementById("detOriginName").textContent = active.origin?.name || "انتخاب نشده";
+      document.getElementById("detOriginCoords").textContent = active.origin ? `${active.origin.lat}, ${active.origin.lng}` : "—";
+      document.getElementById("detDestName").textContent = active.destination?.name || "انتخاب نشده";
+      document.getElementById("detDestCoords").textContent = active.destination ? `${active.destination.lat}, ${active.destination.lng}` : "—";
+
+      document.getElementById("detPriceBefore").textContent = fmtToman(active.price_before_rial);
+      document.getElementById("detVoucherCode").textContent = active.voucher_code || "Snapp";
+      document.getElementById("detDiscount").textContent = active.discount_rial ? `- ${fmtToman(active.discount_rial)}` : "۰ تومان";
+      document.getElementById("detPriceAfter").textContent = fmtToman(active.price_after_rial);
+
+      const vb = document.getElementById("detVoucherBanner");
+      if (active.voucher_message || active.error) {
+        vb.style.display = "block";
+        vb.className = "voucher-banner " + (active.voucher_applied ? "vb-ok" : "vb-warn");
+        vb.textContent = active.voucher_message || active.error;
+      } else {
+        vb.style.display = "none";
+      }
+
+      const svcList = document.getElementById("serviceList");
+      svcList.innerHTML = "";
+      (active.services || []).forEach(svc => {
+        const card = document.createElement("div");
+        card.className = "service-card" + (svc.id === active.selected_service_id ? " selected" : "");
+        card.innerHTML = `
+          <div>
+            <div style="font-weight:700;font-size:14px;">🚕 ${svc.name}</div>
+            <div style="font-size:11px;color:var(--muted);">${svc.description || "تاکسی"}</div>
+          </div>
+          <div style="font-weight:800;color:var(--green);">${fmtToman(svc.price_rial)}</div>
+        `;
+        card.onclick = async () => {
+          const res = await api(`/api/accounts/${active.id}/select-service`, "POST", { service_id: svc.id });
+          if (res.account) {
+            const i = state.accounts.findIndex(x => x.id === active.id);
+            if (i >= 0) state.accounts[i] = res.account;
+            render();
+          }
+        };
+        svcList.appendChild(card);
+      });
+
+      const confirmBtn = document.getElementById("btnConfirmRide");
+      confirmBtn.disabled = !active.origin || !active.destination || active.status === "confirmed";
+      confirmBtn.textContent = active.status === "confirmed"
+        ? `✅ درخواست ثبت شد (${active.ride_id || ""})`
+        : "🚕 تایید نهایی و درخواست اسنپ";
+
+      drawBandarMap(active);
+    }
+
+    function proj(lat, lng) {
+      // Bandar Abbas bounding box: lng 56.19..56.40, lat 27.15..27.235
+      const x = ((lng - 56.19) / (56.40 - 56.19)) * 560 + 20;
+      const y = (1 - (lat - 27.15) / (27.235 - 27.15)) * 260 + 20;
+      return [x, y];
+    }
+
+    function drawBandarMap(acc) {
+      const svg = document.getElementById("bandarMap");
+      const coastPts = BANDAR_COAST.map(([lng, lat]) => proj(lat, lng).join(",")).join(" ");
+      let html = `
+        <rect x="0" y="0" width="600" height="300" fill="#0d141d"/>
+        <polygon points="${coastPts}" fill="#0a2538" opacity="0.75"/>
+        <path d="M 20 80 L 580 80 M 20 150 L 580 150 M 20 220 L 580 220" stroke="#182433" stroke-width="1"/>
+        <path d="M 150 20 L 150 280 M 300 20 L 300 280 M 450 20 L 450 280" stroke="#182433" stroke-width="1"/>
+        <text x="300" y="286" fill="#4e6b88" font-size="11" text-anchor="middle">خلیج فارس — بندرعباس</text>
+      `;
+      if (acc.origin && acc.destination) {
+        const [ox, oy] = proj(acc.origin.lat, acc.origin.lng);
+        const [dx, dy] = proj(acc.destination.lat, acc.destination.lng);
+        const cx = (ox + dx) / 2;
+        const cy = Math.min(oy, dy) - 35;
+        html += `
+          <path d="M ${ox} ${oy} Q ${cx} ${cy} ${dx} ${dy}" fill="none" stroke="#00d170" stroke-width="3" stroke-dasharray="7,5"/>
+          <circle cx="${ox}" cy="${oy}" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+          <text x="${ox}" y="${oy - 12}" fill="#93c5fd" font-size="11" text-anchor="middle">مبدا</text>
+          <circle cx="${dx}" cy="${dy}" r="8" fill="#00d170" stroke="#fff" stroke-width="2"/>
+          <text x="${dx}" y="${dy - 12}" fill="#86efac" font-size="11" text-anchor="middle">مقصد</text>
+        `;
+      }
+      svg.innerHTML = html;
+    }
+
+    document.getElementById("btnOpenModal").onclick = openLicenseModal;
+    document.getElementById("searchInput").oninput = e => { state.search = e.target.value; render(); };
+    document.getElementById("filterTabs").onclick = e => {
+      const tab = e.target.closest(".ftab");
+      if (!tab) return;
+      document.querySelectorAll(".ftab").forEach(x => x.classList.remove("active"));
+      tab.classList.add("active");
+      state.filter = tab.dataset.filter;
+      render();
+    };
+
+    document.getElementById("licenseFileInput").onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById("licenseTextarea").value = await f.text();
+    };
+
+    document.getElementById("btnFillSample").onclick = () => {
+      const samples = Array.from({ length: 5 }, (_, i) =>
+        `Snapp-DEMO${1000 + i}-${Math.random().toString(16).slice(2, 10).toUpperCase()}`
+      ).join("\n");
+      document.getElementById("licenseTextarea").value = samples;
+      document.getElementById("chkDemoMode").checked = true;
+    };
+
+    document.getElementById("btnSubmitLicenses").onclick = async () => {
+      const text = document.getElementById("licenseTextarea").value.trim();
+      if (!text) return showToast("لطفاً حداقل یک لایسنس وارد کنید");
+      const btn = document.getElementById("btnSubmitLicenses");
+      btn.disabled = true;
+      btn.textContent = "در حال بارگذاری...";
+      try {
+        const res = await api("/api/licenses/load", "POST", {
+          licenses: text,
+          target_toman: Number(document.getElementById("inpTargetToman").value || 250000),
+          voucher_code: document.getElementById("inpVoucherCode").value.trim() || "Snapp",
+          demo_mode: document.getElementById("chkDemoMode").checked,
+        });
+        if (res.ok) {
+          state.accounts = res.state.accounts;
+          state.config = res.state.config;
+          state.selectedId = state.accounts[0]?.id || null;
+          closeLicenseModal();
+          render();
+          showToast(`${res.count} لایسنس با موفقیت بارگذاری شد`);
+        } else {
+          showToast(res.error || "خطا در بارگذاری لایسنس‌ها");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "بارگذاری لایسنس‌ها";
+      }
+    };
+
+    document.getElementById("btnPrepareAll").onclick = async () => {
+      const btn = document.getElementById("btnPrepareAll");
+      btn.disabled = true;
+      btn.textContent = "⏳ در حال انتخاب مسیر و اعمال تخفیف...";
+      try {
+        const res = await api("/api/accounts/prepare-all", "POST", {});
+        if (res.ok) {
+          state.accounts = res.state.accounts;
+          render();
+          showToast("مسیرهای بندرعباس و کد تخفیف برای همه اکانت‌ها اعمال شد");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ آماده‌سازی مسیر و تخفیف همه";
+      }
+    };
+
+    document.getElementById("btnRePrepare").onclick = async () => {
+      if (!state.selectedId) return;
+      const btn = document.getElementById("btnRePrepare");
+      btn.disabled = true;
+      try {
+        const res = await api(`/api/accounts/${state.selectedId}/prepare`, "POST", {});
+        if (res.account) {
+          const i = state.accounts.findIndex(x => x.id === state.selectedId);
+          if (i >= 0) state.accounts[i] = res.account;
+          render();
+          showToast("مسیر جدید و تخفیف روی این اکانت اعمال شد");
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("btnConfirmRide").onclick = async () => {
+      const active = state.accounts.find(a => a.id === state.selectedId);
+      if (!active) return;
+      if (!confirm(`آیا درخواست تاکسی از «${active.origin?.name}» به «${active.destination?.name}» با مبلغ ${fmtToman(active.price_after_rial)} برای شماره ${active.phone_number} ارسال شود؟`)) {
+        return;
+      }
+      const res = await api(`/api/accounts/${active.id}/confirm-ride`, "POST", {
+        service_id: active.selected_service_id,
+      });
+      if (res.account) {
+        const i = state.accounts.findIndex(x => x.id === active.id);
+        if (i >= 0) state.accounts[i] = res.account;
+        render();
+      }
+      showToast(res.ok ? `درخواست تاکسی ثبت شد (${res.ride_id})` : (res.message || "خطا در ثبت درخواست"));
+    };
+
+    document.getElementById("btnClearAll").onclick = async () => {
+      if (!confirm("همه اکانت‌های بارگذاری‌شده پاک شوند؟")) return;
+      await api("/api/accounts/clear", "POST", {});
+      state.selectedId = null;
+      await refreshState();
+    };
+
+    refreshState();
+  </script>
+</body>
+</html>
