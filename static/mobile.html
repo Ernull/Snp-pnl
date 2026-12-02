@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>تاکسی بندر | حالت ساده موبایل</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --blue: #2563eb;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 12px 24px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .counter {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card);
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.active {
+      border-color: #38bdf8;
+      background: #0c4a6e;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #64748b;
+    }
+    .dot.ready { background: #22c55e; }
+    .dot.confirmed { background: #f59e0b; }
+    .dot.cancelled { background: #ef4444; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: var(--card2);
+      color: #e2e8f0;
+    }
+    .status-pill.ready { background: rgba(34,197,94,0.18); color: #86efac; }
+    .status-pill.confirmed { background: rgba(245,158,11,0.2); color: #fde68a; }
+    .status-pill.cancelled { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    .phone {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      direction: ltr;
+      text-align: right;
+      margin-bottom: 14px;
+    }
+    .route-box {
+      background: var(--card2);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      line-height: 1.8;
+      font-size: 15px;
+    }
+    .route-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .route-row + .route-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .price-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(22, 163, 74, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .price-main {
+      font-size: 24px;
+      font-weight: 900;
+      color: #4ade80;
+    }
+    .price-sub {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .driver-box {
+      margin-top: 12px;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.7;
+      display: none;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 18px 16px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-blue { background: var(--blue); }
+    .btn-gray {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      font-size: 15px;
+      padding: 14px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      background: #020617;
+      border: 1px solid #38bdf8;
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      display: none;
+      z-index: 99;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      line-height: 2;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">🚕 تاکسی بندر</div>
+    <div class="counter" id="counter">در حال بارگذاری...</div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div id="mainArea"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let state = { accounts: [] };
+    let activeId = null;
+    let busy = false;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    function fmtToman(rial) {
+      if (!rial) return "—";
+      const t = Math.round(Number(rial) / 10);
+      return t.toLocaleString("fa-IR") + " تومان";
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      return await res.json();
+    }
+
+    async function loadState() {
+      try {
+        const data = await api("/api/state");
+        state = data;
+        if (!activeId && state.accounts.length > 0) {
+          activeId = state.accounts[0].id;
+        } else if (activeId && !state.accounts.some(a => a.id === activeId)) {
+          activeId = state.accounts[0] ? state.accounts[0].id : null;
+        }
+        render();
+      } catch (e) {
+        showToast("خطا در ارتباط با سرور");
+      }
+    }
+
+    function getActive() {
+      return state.accounts.find(a => a.id === activeId) || null;
+    }
+
+    function render() {
+      const accounts = state.accounts || [];
+      const active = getActive();
+      const idx = active ? accounts.findIndex(a => a.id === active.id) + 1 : 0;
+      document.getElementById("counter").textContent =
+        accounts.length ? `اکانت ${idx} از ${accounts.length}` : "بدون اکانت";
+
+      const chipsEl = document.getElementById("chips");
+      chipsEl.innerHTML = "";
+      accounts.forEach((a, i) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (a.id === activeId ? " active" : "");
+        const dotClass = a.status === "confirmed" ? "confirmed" : (a.status === "ready" ? "ready" : (a.status === "cancelled" ? "cancelled" : ""));
+        btn.innerHTML = `<span class="dot ${dotClass}"></span>#${i + 1}`;
+        btn.onclick = () => { activeId = a.id; render(); };
+        chipsEl.appendChild(btn);
+      });
+
+      const main = document.getElementById("mainArea");
+      if (!active) {
+        main.innerHTML = `
+          <div class="card empty">
+            هنوز هیچ اکانتی آماده نیست.<br/>
+            از مدیر بخواهید اکانت‌ها را در پنل ادمین وارد کند.
+            <br/><br/>
+            <button class="btn btn-gray" onclick="loadState()">🔄 بروزرسانی</button>
+          </div>`;
+        return;
+      }
+
+      const isConfirmed = active.status === "confirmed";
+      const pillClass = isConfirmed ? "confirmed" : (active.status === "ready" ? "ready" : (active.status === "cancelled" ? "cancelled" : ""));
+      const statusText = active.status_label || (isConfirmed ? "درخواست ثبت شده" : "آماده");
+      const originName = active.origin ? active.origin.name : "هنوز مسیر ساخته نشده";
+      const destName = active.destination ? active.destination.name : "دکمه «مسیر جدید» را بزنید";
+      const finalPrice = fmtToman(active.price_after_rial);
+      const basePrice = active.price_before_rial && active.price_before_rial !== active.price_after_rial
+        ? fmtToman(active.price_before_rial) : "";
+
+      const driverHtml = active.driver_info
+        ? `<div class="driver-box" style="display:block">
+             🚖 <b>راننده قبول کرد:</b> ${active.driver_info.name || ""}<br/>
+             ${active.driver_info.rating ? "امتیاز: " + active.driver_info.rating : ""}
+           </div>`
+        : "";
+
+      main.innerHTML = `
+        <div class="card">
+          <div class="status-pill ${pillClass}">${statusText}</div>
+          <div class="phone">📱 ${active.phone_number || active.id}</div>
+          <div class="route-box">
+            <div class="route-row"><span>🟢</span><div><b>مبدأ:</b> ${originName}</div></div>
+            <div class="route-row"><span>🔴</span><div><b>مقصد:</b> ${destName}</div></div>
+          </div>
+          <div class="price-box">
+            <div>
+              <div style="font-size:13px;color:#94a3b8">کرایه نهایی</div>
+              <div class="price-main">${finalPrice}</div>
+            </div>
+            ${basePrice ? `<div class="price-sub">${basePrice}</div>` : ""}
+          </div>
+          ${driverHtml}
+          ${active.error ? `<div style="margin-top:10px;color:#fca5a5;font-size:13px">⚠️ ${active.error}</div>` : ""}
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-green" id="btnConfirm" ${busy || isConfirmed || !active.origin ? "disabled" : ""}>
+            🚕 درخواست اسنپ
+          </button>
+
+          <button class="btn btn-red" id="btnCancel" ${busy ? "disabled" : ""}>
+            ❌ لغو سفر (قبل یا بعد از سفیر)
+          </button>
+
+          <button class="btn btn-blue" id="btnNext" ${busy || accounts.length < 2 ? "disabled" : ""}>
+            ⏭️ برو اکانت بعدی
+          </button>
+
+          <div class="row-2">
+            <button class="btn btn-gray" id="btnPrepare" ${busy ? "disabled" : ""}>🔄 مسیر جدید</button>
+            <button class="btn btn-gray" id="btnCheck" ${busy ? "disabled" : ""}>🔍 بررسی وضعیت</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnConfirm").onclick = doConfirm;
+      document.getElementById("btnCancel").onclick = doCancel;
+      document.getElementById("btnNext").onclick = doNext;
+      document.getElementById("btnPrepare").onclick = doPrepare;
+      document.getElementById("btnCheck").onclick = doCheck;
+    }
+
+    function updateAcc(acc) {
+      if (!acc) return;
+      const i = state.accounts.findIndex(x => x.id === acc.id);
+      if (i >= 0) state.accounts[i] = acc;
+      render();
+    }
+
+    async function doConfirm() {
+      const a = getActive();
+      if (!a || busy) return;
+      if (!confirm(`درخواست اسنپ برای ${a.phone_number} ثبت شود؟`)) return;
+      busy = true; render();
+      try {
+        const res = await api(`/api/accounts/${a.id}/confirm-ride`, "POST", { service_id: a.selected_service_id || 1 });
+        if (res.account) updateAcc(res.account);
+        showToast(res.ok ? "✅ درخواست اسنپ ثبت شد!" : ("⚠️ " + (res.message || "خطا در ثبت")));
+      } finally { busy = false; render(); }
+    }
+
+    async function doCancel() {
+      const a = getActive();
+      if (!a || busy) return;
+      if (!confirm(`سفر فعال اکانت ${a.phone_number} لغو شود؟`)) return;
+      busy = true; render();
+      try {
+        const res = await api(`/api/accounts/${a.id}/cancel-ride`, "POST", { mode: "auto" });
+        if (res.account) updateAcc(res.account);
+        showToast(res.ok ? "✅ سفر با موفقیت لغو شد" : ("⚠️ " + (res.message || "سفری برای لغو پیدا نشد")));
+      } finally { busy = false; render(); }
+    }
+
+    async function doPrepare() {
+      const a = getActive();
+      if (!a || busy) return;
+      busy = true; render();
+      showToast("در حال ساخت مسیر و اعمال تخفیف...");
+      try {
+        const res = await api(`/api/accounts/${a.id}/prepare`, "POST", {});
+        if (res.account) updateAcc(res.account);
+        showToast("✅ مسیر جدید آماده شد");
+      } finally { busy = false; render(); }
+    }
+
+    async function doCheck() {
+      const a = getActive();
+      if (!a || busy) return;
+      busy = true; render();
+      try {
+        const res = await api(`/api/accounts/${a.id}/check-ride`, "POST", {});
+        if (res.account) updateAcc(res.account);
+        showToast(res.message || "وضعیت بروزرسانی شد");
+      } finally { busy = false; render(); }
+    }
+
+    function doNext() {
+      const accounts = state.accounts || [];
+      if (accounts.length < 2) return;
+      const idx = accounts.findIndex(a => a.id === activeId);
+      activeId = accounts[(idx + 1) % accounts.length].id;
+      render();
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
