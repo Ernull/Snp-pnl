@@ -37,7 +37,11 @@ LICENSE_API_PRIMARY = "https://testtok-production2.up.railway.app/api/snapp/get-
 SNAPP_PRICE_URL = "https://app.snapp.taxi/api/v3/price"
 SNAPP_PIN_URL = "https://locations.snapp.site/v1/passenger/pin/service"
 SNAPP_ROUTE_BASE = "https://app.snapp.taxi/api/routing/api/v1/route/mapbox/driving-traffic/"
-SNAPP_RIDE_REQUEST_URL = "https://app.snapp.taxi/api/v2/passenger/ride"
+SNAPP_RIDE_REQUEST_URL = "https://app.snapp.taxi/api/api-base/v2/passenger/ride"
+SNAPP_ACTIVE_RIDES_URL = "https://app.snapp.taxi/api/v1/passenger/rides"
+SNAPP_CANCEL_WAITING_TMPL = "https://app.snapp.taxi/api/api-base/v2/passenger/ride/{ride_id}/cancel/waiting"
+SNAPP_CANCEL_INRIDE_TMPL = "https://app.snapp.taxi/api/api-base/v2/passenger/ride/{ride_id}/cancel/inride"
+SNAPP_EXTRA_INFO_TMPL = "https://app.snapp.taxi/api/v1/passenger/ride/{ride_id}/extra-info"
 SMAPP_KEY = "e734d9fb9d1dc400bbafaedb8afa3dba"
 
 MOBILE_UA = (
@@ -550,10 +554,12 @@ class FleetStore:
             "origin_lng": origin["lng"],
             "destination_lat": dest["lat"],
             "destination_lng": dest["lng"],
+            "preferences": {},
             "service_type": svc_id,
-            "voucher_code": v_code,
-            "is_confirmed": True,
+            "is_paid_by_recipient": False,
         }
+        if v_code:
+            payload["voucher_code"] = v_code
         code, resp = http_json(SNAPP_RIDE_REQUEST_URL, method="POST", headers=snapp_headers(token), payload=payload)
         if 200 <= code < 300 and resp.get("status", 200) == 200:
             ride_id = str((resp.get("data") or {}).get("ride_id") or f"SNAPP-{int(time.time())}")
@@ -571,6 +577,156 @@ class FleetStore:
         acc["updated_at"] = time.strftime("%H:%M:%S")
         self.db.upsert_account(acc)
         return {"ok": False, "message": msg, "account": self._public_account(acc)}
+
+    def check_active_ride(self, acc_id: str) -> Dict[str, Any]:
+        acc = self.db.get_account(acc_id)
+        if not acc:
+            raise KeyError("اکانت یافت نشد")
+        cfg = self.db.get_config()
+        is_demo = bool(acc.get("demo")) or bool(cfg.get("demo_mode"))
+        if is_demo:
+            has_ride = bool(acc.get("ride_id")) and acc.get("status") == "confirmed"
+            return {
+                "ok": True,
+                "active": has_ride,
+                "message": "سفر فعال (دمو)" if has_ride else "سفر فعالی وجود ندارد",
+                "account": self._public_account(acc),
+            }
+
+        token = acc.get("access_token", "")
+        if not token:
+            return {"ok": False, "message": "توکن اکانت موجود نیست", "account": self._public_account(acc)}
+
+        code, resp = http_json(SNAPP_ACTIVE_RIDES_URL, method="GET", headers=snapp_headers(token))
+        rides = ((resp.get("data") or {}).get("rides") or []) if isinstance(resp, dict) else []
+        if not rides:
+            if acc.get("status") == "confirmed":
+                acc["status"] = "ready"
+                acc["status_label"] = "سفر فعالی وجود ندارد"
+                acc["ride_id"] = ""
+            acc["driver_info"] = None
+            acc["updated_at"] = time.strftime("%H:%M:%S")
+            self.db.upsert_account(acc)
+            return {"ok": True, "active": False, "message": "سفر فعالی روی این اکانت نیست", "account": self._public_account(acc)}
+
+        ride = rides[0] if isinstance(rides[0], dict) else {}
+        ride_id = str(ride.get("ride_id") or ride.get("human_readable_id") or acc.get("ride_id") or "")
+        ride_state = ride.get("state") or ride.get("ride_state") or ""
+        acc["ride_id"] = ride_id
+        acc["status"] = "confirmed"
+
+        # Try fetching driver info if available
+        driver_info = None
+        if ride_id:
+            ec, eresp = http_json(
+                SNAPP_EXTRA_INFO_TMPL.format(ride_id=urllib.parse.quote(ride_id)),
+                method="GET",
+                headers=snapp_headers(token, referer="https://app.snapp.taxi/in-ride"),
+            )
+            if 200 <= ec < 300 and isinstance(eresp, dict):
+                di = (eresp.get("data") or {}).get("driver_info") or {}
+                if di.get("first_name") or di.get("last_name"):
+                    driver_info = {
+                        "name": f"{di.get('first_name', '')} {di.get('last_name', '')}".strip(),
+                        "rating": di.get("rating"),
+                    }
+        acc["driver_info"] = driver_info
+        acc["status_label"] = (
+            f"سفیر قبول کرد: {driver_info['name']}" if driver_info else f"در حال جست‌وجوی سفیر ({ride_id})"
+        )
+        acc["error"] = None
+        acc["updated_at"] = time.strftime("%H:%M:%S")
+        self.db.upsert_account(acc)
+        return {
+            "ok": True,
+            "active": True,
+            "ride_id": ride_id,
+            "ride_state": ride_state,
+            "driver_info": driver_info,
+            "message": acc["status_label"],
+            "account": self._public_account(acc),
+        }
+
+    def cancel_ride(
+        self,
+        acc_id: str,
+        mode: str = "auto",
+        reason_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        acc = self.db.get_account(acc_id)
+        if not acc:
+            raise KeyError("اکانت یافت نشد")
+        cfg = self.db.get_config()
+        is_demo = bool(acc.get("demo")) or bool(cfg.get("demo_mode"))
+
+        if is_demo:
+            acc["status"] = "cancelled"
+            acc["status_label"] = "سفر لغو شد (دمو)"
+            acc["ride_id"] = ""
+            acc["driver_info"] = None
+            acc["error"] = None
+            acc["updated_at"] = time.strftime("%H:%M:%S")
+            self.db.upsert_account(acc)
+            return {"ok": True, "stage": mode, "message": "سفر با موفقیت لغو شد (دمو)", "account": self._public_account(acc)}
+
+        token = acc.get("access_token", "")
+        if not token:
+            return {"ok": False, "message": "توکن اکانت موجود نیست", "account": self._public_account(acc)}
+
+        ride_id = (acc.get("ride_id") or "").strip()
+        if not ride_id:
+            # Discover active ride directly from Snapp
+            _, r_resp = http_json(SNAPP_ACTIVE_RIDES_URL, method="GET", headers=snapp_headers(token))
+            rides = ((r_resp.get("data") or {}).get("rides") or []) if isinstance(r_resp, dict) else []
+            if rides and isinstance(rides[0], dict):
+                ride_id = str(rides[0].get("ride_id") or rides[0].get("human_readable_id") or "")
+
+        if not ride_id:
+            return {"ok": False, "message": "هیچ سفر فعالی برای لغو روی این اکانت پیدا نشد", "account": self._public_account(acc)}
+
+        encoded_id = urllib.parse.quote(ride_id)
+        attempts: List[Tuple[str, str, int, str]] = []
+        if mode == "waiting":
+            attempts.append(("waiting", SNAPP_CANCEL_WAITING_TMPL.format(ride_id=encoded_id), int(reason_id or 102), "https://app.snapp.taxi/waiting-visualization"))
+        elif mode == "inride":
+            attempts.append(("inride", SNAPP_CANCEL_INRIDE_TMPL.format(ride_id=encoded_id), int(reason_id or 202), "https://app.snapp.taxi/in-ride"))
+        else:
+            # auto: try before-accept first, then after-accept
+            attempts.append(("waiting", SNAPP_CANCEL_WAITING_TMPL.format(ride_id=encoded_id), int(reason_id or 102), "https://app.snapp.taxi/waiting-visualization"))
+            attempts.append(("inride", SNAPP_CANCEL_INRIDE_TMPL.format(ride_id=encoded_id), int(reason_id or 202), "https://app.snapp.taxi/in-ride"))
+
+        last_msg = "خطا در لغو سفر"
+        for stage, url, rid, ref in attempts:
+            c_code, c_resp = http_json(
+                url,
+                method="PATCH",
+                headers=snapp_headers(token, referer=ref),
+                payload={"cancellation_reason_id": rid},
+            )
+            if 200 <= c_code < 300 and (not isinstance(c_resp, dict) or c_resp.get("status", 200) == 200):
+                msg = (c_resp.get("data") or {}).get("message") if isinstance(c_resp, dict) else None
+                stage_fa = "قبل از قبول سفیر" if stage == "waiting" else "بعد از قبول سفیر"
+                acc["status"] = "cancelled"
+                acc["status_label"] = f"لغو شد ({stage_fa})"
+                acc["ride_id"] = ""
+                acc["driver_info"] = None
+                acc["error"] = None
+                acc["updated_at"] = time.strftime("%H:%M:%S")
+                self.db.upsert_account(acc)
+                return {
+                    "ok": True,
+                    "stage": stage,
+                    "ride_id": ride_id,
+                    "message": msg or f"سفر با موفقیت لغو شد ({stage_fa})",
+                    "account": self._public_account(acc),
+                }
+            if isinstance(c_resp, dict):
+                last_msg = (c_resp.get("data") or {}).get("message") or c_resp.get("message") or c_resp.get("error") or f"کد خطا {c_code}"
+
+        acc["error"] = last_msg
+        acc["updated_at"] = time.strftime("%H:%M:%S")
+        self.db.upsert_account(acc)
+        return {"ok": False, "message": last_msg, "account": self._public_account(acc)}
 
 
 DB = DatabaseStore(DB_PATH)
@@ -627,6 +783,18 @@ class FleetHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/state":
             self._send_json(HTTPStatus.OK, STORE.snapshot())
+            return
+        if parsed.path in ("/m", "/mobile", "/mobile.html"):
+            mob_file = STATIC_DIR / "mobile.html"
+            if not mob_file.exists():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "mobile.html missing"})
+                return
+            body = mob_file.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
         if parsed.path in ("/", "/index.html"):
             index_file = STATIC_DIR / "index.html"
@@ -740,6 +908,28 @@ class FleetHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "اکانت یافت نشد"})
             except ValueError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if path.startswith("/api/accounts/") and path.endswith("/cancel-ride"):
+            acc_id = path.split("/")[3]
+            try:
+                res = STORE.cancel_ride(
+                    acc_id,
+                    mode=str(body.get("mode") or "auto"),
+                    reason_id=body.get("reason_id"),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except KeyError:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "اکانت یافت نشد"})
+            return
+
+        if path.startswith("/api/accounts/") and path.endswith("/check-ride"):
+            acc_id = path.split("/")[3]
+            try:
+                res = STORE.check_active_ride(acc_id)
+                self._send_json(HTTPStatus.OK, res)
+            except KeyError:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "اکانت یافت نشد"})
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Endpoint not found"})
