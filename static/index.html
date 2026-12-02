@@ -554,6 +554,10 @@
             </div>
           </div>
           <button class="btn btn-primary confirm-btn-lg" id="btnConfirmRide">🚕 تایید نهایی و درخواست اسنپ</button>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="btnCancelRide" style="flex:1;background:#dc2626;color:#fff;font-weight:700;padding:12px;border-radius:12px">❌ لغو سفر (قبل یا بعد از سفیر)</button>
+            <a href="/m" target="_blank" class="btn" style="background:#0ea5e9;color:#fff;font-weight:700;padding:12px 14px;border-radius:12px;text-decoration:none;display:inline-flex;align-items:center">📱 حالت ساده موبایل</a>
+          </div>
         </div>
       </div>
     </section>
@@ -915,6 +919,22 @@
     };
 
     refreshState();
-  </script>
+  
+    const _btnCancel = document.getElementById("btnCancelRide");
+    if (_btnCancel) {
+      _btnCancel.addEventListener("click", async () => {
+        const active = state.accounts.find(a => a.id === state.activeId);
+        if (!active) return;
+        if (!confirm(`آیا سفر فعال اکانت ${active.phone_number} لغو شود؟ (قبل یا بعد از قبول سفیر)`)) return;
+        const res = await api(`/api/accounts/${active.id}/cancel-ride`, "POST", { mode: "auto" });
+        if (res.account) {
+          const i = state.accounts.findIndex(x => x.id === active.id);
+          if (i >= 0) state.accounts[i] = res.account;
+          render();
+        }
+        alert(res.message || (res.ok ? "سفر لغو شد" : "خطا در لغو سفر"));
+      });
+    }
+</script>
 </body>
 </html>
